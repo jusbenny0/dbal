@@ -1,0 +1,37 @@
+name: SQLite type names before the fix
+
+on:
+  push:
+    branches:
+      - ci/sqlite-type-names-before
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        extension: [pdo_sqlite, sqlite3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: ${{ matrix.extension }}
+          coverage: none
+          ini-values: zend.assertions=1
+        env:
+          fail-fast: true
+      - uses: ramsey/composer-install@v4
+        with:
+          composer-options: '--ignore-platform-req=php+ --no-scripts'
+          dependency-versions: highest
+      - name: Run regression tests
+        run: >-
+          vendor/bin/phpunit -c ci/github/phpunit/${{ matrix.extension }}.xml
+          --filter WithDigitsInTypeNames tests/Functional/Schema/SQLiteSchemaManagerTest.php
