@@ -1,0 +1,53 @@
+name: SQLite type names with the fix
+
+on:
+  push:
+    branches:
+      - ci/sqlite-type-names-after
+
+permissions:
+  contents: read
+
+jobs:
+  sqlite:
+    name: SQLite / PHP ${{ matrix.php }} / ${{ matrix.extension }}${{ matrix.suffix }}
+    uses: ./.github/workflows/phpunit-sqlite.yml
+    with:
+      os: ${{ matrix.os }}
+      php-version: ${{ matrix.php }}
+      extension: ${{ matrix.extension }}
+      dependency-versions: ${{ matrix.dependencies }}
+      config-file-suffix: ${{ matrix.suffix || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            php: '8.2'
+            extension: pdo_sqlite
+            dependencies: lowest
+          - os: ubuntu-22.04
+            php: '8.2'
+            extension: sqlite3
+            dependencies: highest
+          - os: ubuntu-22.04
+            php: '8.2'
+            extension: pdo_sqlite
+            suffix: -stringify_fetches
+            dependencies: highest
+          - os: ubuntu-26.04
+            php: '8.5'
+            extension: pdo_sqlite
+            dependencies: highest
+          - os: ubuntu-26.04
+            php: '8.5'
+            extension: sqlite3
+            dependencies: highest
+
+  coding-standards:
+    uses: doctrine/.github/.github/workflows/coding-standards.yml@16.2.0
+    with:
+      composer-options: '--ignore-platform-req=php+'
+
+  static-analysis:
+    uses: doctrine/.github/.github/workflows/phpstan.yml@16.2.0
